@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Converts Debezium CDC envelope records into flat Records suitable for
@@ -215,8 +216,9 @@ public class DebeziumRecordConvertor extends RecordConvertor {
             case INT32:
                 // Days since epoch → java.sql.Date
                 if (LOGICAL_DATE.equals(logicalName)) {
-                    return java.sql.Date.valueOf(
-                            java.time.LocalDate.ofEpochDay(((Number) raw).longValue()));
+                    // UTC midnight, as Connect's own Date type: the writer divides epoch millis by a day.
+                    // Date.valueOf(LocalDate) is local midnight and loses a day east of UTC.
+                    return new java.sql.Date(TimeUnit.DAYS.toMillis(((Number) raw).longValue()));
                 }
                 return raw;
 

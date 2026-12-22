@@ -1894,6 +1894,60 @@ public class ClickHouseSinkTaskWithSchemaTest extends ClickHouseBase {
     }
 
     @Test
+    public void autoEvolveCreatesDateColumnsForDebeziumTemporalTypes() {
+        Assumptions.assumeFalse(isCluster, "Test is disabled against cluster until issue #738 is resolved");
+        Map<String, String> props = getBaseProps();
+        props.put(ClickHouseSinkConfig.AUTO_EVOLVE, "true");
+        props.put(ClickHouseSinkConfig.DEBEZIUM_CDC_ENABLED, "true");
+        ClickHouseHelperClient chc = ClickHouseTestHelpers.createClient(props);
+
+        String topic = "auto_evolve_debezium_temporal_test";
+        ClickHouseTestHelpers.dropTable(chc, topic);
+        new CreateTableStatement()
+                .column("id", "Int64")
+                .column("_version", "UInt64")
+                .column("is_deleted", "UInt8")
+                .engine("MergeTree")
+                .orderByColumn("id")
+                .tableName(topic)
+                .execute(chc);
+
+        Schema after = SchemaBuilder.struct().name("server.public.t.Value").optional()
+                .field("id", Schema.INT64_SCHEMA)
+                .field("d", SchemaBuilder.int32().name("io.debezium.time.Date").optional().build())
+                .field("ms", SchemaBuilder.int64().name("io.debezium.time.Timestamp").optional().build())
+                .field("us", SchemaBuilder.int64().name("io.debezium.time.MicroTimestamp").optional().build())
+                .field("tz", SchemaBuilder.string().name("io.debezium.time.ZonedTimestamp").optional().build())
+                .build();
+        Schema source = SchemaBuilder.struct().field("lsn", Schema.INT64_SCHEMA).build();
+        Schema envelope = SchemaBuilder.struct().name("server.public.t.Envelope")
+                .field("op", Schema.STRING_SCHEMA)
+                .field("after", after)
+                .field("source", source)
+                .build();
+        Struct value = new Struct(envelope)
+                .put("op", "c")
+                .put("source", new Struct(source).put("lsn", 1L))
+                .put("after", new Struct(after)
+                        .put("id", 1L)
+                        .put("d", 20_780)
+                        .put("ms", 1_795_451_234_118L)
+                        .put("us", 1_795_451_234_118_123L)
+                        .put("tz", "2026-11-23T16:27:14.118123Z"));
+
+        ClickHouseSinkTask chst = new ClickHouseSinkTask();
+        chst.start(props);
+        chst.put(List.of(new SinkRecord(topic, 0, null, null, envelope, value, 0)));
+        chst.stop();
+
+        JSONObject row = ClickHouseTestHelpers.getAllRowsAsJson(chc, topic).get(0);
+        assertEquals("2026-11-23", row.getString("d"));
+        assertEquals("2026-11-23 16:27:14.118", row.getString("ms"));
+        assertEquals("2026-11-23 16:27:14.118123", row.getString("us"));
+        assertEquals("2026-11-23 16:27:14.118123", row.getString("tz"));
+    }
+
+    @Test
     public void autoEvolveAddsNonNullableFieldAsNullable() {
         Assumptions.assumeFalse(isCluster, "Test is disabled against cluster until issue #738 is resolved");
         Map<String, String> props = getBaseProps();

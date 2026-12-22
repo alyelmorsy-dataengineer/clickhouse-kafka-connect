@@ -5,6 +5,7 @@ import com.clickhouse.kafka.connect.sink.data.Data;
 import com.clickhouse.kafka.connect.sink.db.mapping.Column;
 import com.clickhouse.kafka.connect.util.jmx.SinkTaskStatistics;
 import org.apache.kafka.connect.data.Schema;
+import org.apache.kafka.connect.data.SchemaBuilder;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -44,6 +45,19 @@ public class ClickHouseWriterNaiveTimestampZoneTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         writer.doWriteColValue(column, out, new Data(Schema.OPTIONAL_INT64_SCHEMA, value), false);
         return ByteBuffer.wrap(out.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).getLong();
+    }
+
+    @Test
+    public void rescalesDebeziumMillisTimestampToColumnPrecision() throws Exception {
+        ClickHouseWriter writer = writerWithConfig(Collections.emptyMap());
+        Column column = Column.extractColumn(newDescriptor("created_at", "DateTime64(6)"));
+        Schema millis = SchemaBuilder.int64().name("io.debezium.time.Timestamp").build();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        writer.doWriteColValue(column, out, new Data(millis, 1_795_452_434_118L), false);
+
+        assertEquals(1_795_452_434_118_000L,
+                ByteBuffer.wrap(out.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).getLong());
     }
 
     @Test

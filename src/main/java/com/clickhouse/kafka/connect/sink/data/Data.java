@@ -30,6 +30,10 @@ public class Data {
         return schema.valueSchema();
     }
 
+    public String getSchemaName() {
+        return schema.name();
+    }
+
     public Object getObject() {
         return object;
     }

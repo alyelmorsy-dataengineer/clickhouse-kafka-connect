@@ -241,6 +241,18 @@ class ColumnTest {
         assertFalse(Column.isUnionSchema(Schema.STRING_SCHEMA));
     }
 
+    @Test
+    public void debeziumTemporalTypes_mappedByLogicalName() {
+        assertEquals("Nullable(Date32)", Column.connectTypeToClickHouseType(
+                SchemaBuilder.int32().name("io.debezium.time.Date").optional().build()));
+        assertEquals("Nullable(DateTime64(3))", Column.connectTypeToClickHouseType(
+                SchemaBuilder.int64().name("io.debezium.time.Timestamp").optional().build()));
+        assertEquals("Nullable(DateTime64(6))", Column.connectTypeToClickHouseType(
+                SchemaBuilder.int64().name("io.debezium.time.MicroTimestamp").optional().build()));
+        assertEquals("Nullable(DateTime64(6))", Column.connectTypeToClickHouseType(
+                SchemaBuilder.string().name("io.debezium.time.ZonedTimestamp").optional().build()));
+    }
+
     // --- connectTypeToClickHouseType union mapping tests ---
 
     @Test

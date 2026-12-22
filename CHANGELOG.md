@@ -1,5 +1,11 @@
 # 1.3.11
 
+## Bug Fixes
+
+* `auto.evolve` now maps Debezium's temporal logical types (`io.debezium.time.Date`, `Timestamp`,
+  `MicroTimestamp`, `ZonedTimestamp`) to `Date32` / `DateTime64` instead of `Int32` / `Int64` / `String`.
+* `io.debezium.time.Timestamp` (epoch millis) is rescaled to the target `DateTime64` precision.
+
 ## New Features
 
 * Debezium CDC envelope support, enabled with `debeziumCDCEnabled=true`. Records whose value schema name ends

@@ -418,6 +418,10 @@ public class ClickHouseWriter implements DBWriter {
                 if ( value.getFieldType().equals(Schema.Type.INT64)) {
                     if (value.getObject() instanceof Date) {
                         doWriteDate(stream, reinterpretNaiveTimestampZone((Date) value.getObject()), precision);
+                    } else if ("io.debezium.time.Timestamp".equals(value.getSchemaName())) {
+                        // Epoch millis: rescale to the column precision. Converted here, not in the
+                        // record convertor, so that existing Int64 columns still receive a number.
+                        doWriteDate(stream, new Date(((Number) value.getObject()).longValue()), precision);
                     } else {
                         BinaryStreamUtils.writeInt64(stream, (Long) value.getObject());
                     }
