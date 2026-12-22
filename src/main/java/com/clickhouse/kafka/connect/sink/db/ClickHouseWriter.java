@@ -647,7 +647,10 @@ public class ClickHouseWriter implements DBWriter {
                     break;
                 case JSON:
                     if (csc.isBinaryFormatWrtiteJsonAsString()) {
-                        if (value.getFieldType() == Schema.Type.STRUCT) {
+                        if (value.getObject() == null) {
+                            BinaryStreamUtils.writeNull(stream);
+                            return;
+                        } else if (value.getFieldType() == Schema.Type.STRUCT) {
                             byte[] jsonBytes = OBJECT_MAPPER.writeValueAsBytes(value);
                             BinaryStreamUtils.writeString(stream, jsonBytes);
                         } else if (value.getFieldType() == Schema.Type.STRING) {
