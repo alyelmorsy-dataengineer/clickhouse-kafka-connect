@@ -406,6 +406,14 @@ public class Column {
                     return "Int64";
                 case Timestamp.LOGICAL_NAME:
                     return "DateTime64(3)";
+                // Debezium's own temporal types (time.precision.mode=adaptive, the default)
+                case "io.debezium.time.Date":
+                    return "Date32";
+                case "io.debezium.time.Timestamp":
+                    return "DateTime64(3)";
+                case "io.debezium.time.MicroTimestamp":
+                case "io.debezium.time.ZonedTimestamp":
+                    return "DateTime64(6)";
             }
         }
 

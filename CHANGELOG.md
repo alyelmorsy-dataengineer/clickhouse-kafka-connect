@@ -1,5 +1,11 @@
 # 1.3.11
 
+## Bug Fixes
+
+* `auto.evolve` now maps Debezium's temporal logical types (`io.debezium.time.Date`, `Timestamp`,
+  `MicroTimestamp`, `ZonedTimestamp`) to `Date32` / `DateTime64` instead of `Int32` / `Int64` / `String`.
+* `io.debezium.time.Timestamp` (epoch millis) is rescaled to the target `DateTime64` precision.
+
 ## New Features
 
 * Debezium CDC envelope support, enabled with `debeziumCDCEnabled=true`. Records whose value schema name ends
@@ -31,6 +37,12 @@
   zero. A UUID string previously failed with `Illegal embedded sign character` from `BigInteger(String)`.
   Conversion failures now throw a `DataException` naming the column and the offending value instead of a
   bare `ClassCastException`/`NumberFormatException`.
+* Debezium CDC: a naive, offset-less temporal source column (e.g. SQL Server `DATETIME`/`DATETIME2`) that
+  actually holds local wall-clock time was silently written to ClickHouse as if it were already UTC —
+  Debezium has no timezone option for connectors like SQL Server, so it always treats such values as UTC
+  with zero conversion. New `naiveTimestampZone` config (a single `ZoneId`, e.g. `Africa/Cairo`) re-localizes
+  every naive DateTime/DateTime64 value in that zone before writing. Disabled by default (empty string):
+  when unset, existing UTC-passthrough behavior is preserved.
 
 # 1.3.10, 2026-05-26
 
